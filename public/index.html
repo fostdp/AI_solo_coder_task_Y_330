@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>古代水转大纺车模拟</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🏺 古代水转大纺车模拟系统</h1>
+    <p class="subtitle">基于简化传动与加捻卷绕模型 · 水力驱动多锭纺纱实时仿真</p>
+  </header>
+
+  <main>
+    <div class="canvas-section">
+      <canvas id="mainCanvas" width="900" height="600"></canvas>
+    </div>
+
+    <div class="controls-section">
+      <div class="panel control-panel">
+        <h2>⚙️ 工艺参数调节</h2>
+        <div class="control-group">
+          <label>水流速度 <span id="waterFlowVal" class="val">1.0</span> m/s</label>
+          <input type="range" id="waterFlow" min="0.1" max="3.0" step="0.1" value="1.0">
+        </div>
+        <div class="control-group">
+          <label>锭子数量 <span id="spindleCountVal" class="val">8</span></label>
+          <input type="range" id="spindleCount" min="1" max="32" step="1" value="8">
+        </div>
+        <div class="control-group">
+          <label>水轮半径 <span id="wheelRadiusVal" class="val">2.0</span> m</label>
+          <input type="range" id="wheelRadius" min="1.0" max="4.0" step="0.1" value="2.0">
+        </div>
+        <div class="control-group">
+          <label>传动比 <span id="transRatioVal" class="val">3.5</span></label>
+          <input type="range" id="transRatio" min="1.0" max="8.0" step="0.1" value="3.5">
+        </div>
+        <div class="control-group">
+          <label>传动效率 <span id="efficiencyVal" class="val">0.40</span></label>
+          <input type="range" id="efficiency" min="0.1" max="0.8" step="0.01" value="0.40">
+        </div>
+        <div class="btn-group">
+          <button id="btnStart" class="btn btn-primary">▶ 启动纺纱</button>
+          <button id="btnPause" class="btn btn-secondary" disabled>⏸ 暂停</button>
+          <button id="btnReset" class="btn btn-secondary">↺ 重置</button>
+        </div>
+      </div>
+
+      <div class="panel material-panel">
+        <h2>🧵 古代纺织原料</h2>
+        <div class="control-group">
+          <label>选择原料</label>
+          <select id="materialSelect" class="config-select">
+            <option value="hemp">麻 (先秦) - 大麻苎麻为主</option>
+            <option value="silk">丝 (商周) - 丝织品原料</option>
+            <option value="cotton">棉 (宋元) - 棉花纺纱</option>
+            <option value="wool">毛 (上古) - 羊毛纺织</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>古代工艺类型</label>
+          <select id="craftSelect" class="config-select">
+            <option value="water_wheel">水转大纺车 (元代)</option>
+          </select>
+        </div>
+        <div id="materialInfo" class="material-info">
+          <div class="config-row">
+            <span>原料:</span>
+            <span id="dataMaterial" class="config-value">麻</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel config-panel">
+        <h2>⚙️ 锭数配置管理</h2>
+        <div class="control-group">
+          <label>载入预设配置</label>
+          <select id="configSelect" class="config-select">
+            <option value="">-- 选择锭数配置 --</option>
+          </select>
+        </div>
+        <div class="btn-group">
+          <button id="btnGenerateConfig" class="btn btn-accent">生成当前配置</button>
+          <button id="btnBatchConfigs" class="btn btn-secondary">批量生成</button>
+          <button id="btnCompareConfigs" class="btn btn-secondary">对比视图</button>
+        </div>
+        <div id="configInfo" class="config-info">
+          <div class="config-row">
+            <span>质量等级:</span>
+            <span id="configQuality" class="config-value">-</span>
+          </div>
+          <div class="config-row">
+            <span>单锭产量:</span>
+            <span id="configPerSpindle" class="config-value">-</span>
+          </div>
+          <div class="config-row">
+            <span>总产/锭数:</span>
+            <span id="configTotalVsCount" class="config-value">-</span>
+          </div>
+          <div class="config-row">
+            <span>CV值:</span>
+            <span id="configCv" class="config-value">-</span>
+          </div>
+        </div>
+        <div id="compareView" class="compare-view hidden">
+          <h3>锭数配置对比</h3>
+          <canvas id="compareChart" width="300" height="150"></canvas>
+          <div class="compare-legend">
+            <span class="legend-item"><span class="legend-color" style="background:#4fc3f7"></span>单锭产量</span>
+            <span class="legend-item"><span class="legend-color" style="background:#66bb6a"></span>捻度均值</span>
+            <span class="legend-item"><span class="legend-color" style="background:#f0c040"></span>打滑率</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel data-panel">
+        <h2>📊 实时数据</h2>
+        <div class="data-grid">
+          <div class="data-item">
+            <span class="data-label">水轮转速</span>
+            <span class="data-value" id="dataWheelRpm">0</span>
+            <span class="data-unit">rpm</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">锭子转速(有效)</span>
+            <span class="data-value" id="dataSpindleRpm">0</span>
+            <span class="data-unit">rpm</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">打滑率</span>
+            <span class="data-value" id="dataSlippage">0</span>
+            <span class="data-unit">%</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">单锭产量</span>
+            <span class="data-value" id="dataPerSpindleProd">0</span>
+            <span class="data-unit">m/min</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">捻度(均值)</span>
+            <span class="data-value" id="dataTwist">0</span>
+            <span class="data-unit">捻/m</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">捻度偏差(σ)</span>
+            <span class="data-value" id="dataTwistStd">0</span>
+            <span class="data-unit">捻/m</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">总产量</span>
+            <span class="data-value" id="dataProduction">0</span>
+            <span class="data-unit">m</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">运行时间</span>
+            <span class="data-value" id="dataElapsed">0</span>
+            <span class="data-unit">秒</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">水力功率</span>
+            <span class="data-value" id="dataPowerWater">0</span>
+            <span class="data-unit">W</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">输出功率</span>
+            <span class="data-value" id="dataPowerOutput">0</span>
+            <span class="data-unit">W</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel snapshot-panel">
+        <h2>💾 快照管理</h2>
+        <div class="btn-group">
+          <button id="btnSaveSnapshot" class="btn btn-accent">保存快照</button>
+          <button id="btnSaveParams" class="btn btn-accent">保存参数</button>
+          <button id="btnLoadSnapshots" class="btn btn-secondary">查看历史</button>
+        </div>
+        <div id="snapshotList" class="snapshot-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

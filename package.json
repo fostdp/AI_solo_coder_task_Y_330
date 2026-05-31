@@ -1,0 +1,14 @@
+{
+  "name": "water-spinning-wheel",
+  "version": "1.0.0",
+  "description": "古代水转大纺车模拟系统",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "init-db": "node database.js"
+  },
+  "dependencies": {
+    "express": "^4.22.2",
+    "sql.js": "^1.14.1"
+  }
+}
